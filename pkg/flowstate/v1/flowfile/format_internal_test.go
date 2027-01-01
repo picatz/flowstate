@@ -66,16 +66,20 @@ func TestFormatRefusesSourceBeyondTheByteBound(t *testing.T) {
 // the cost of a full scan by 64. Keep setup outside the timed region and take
 // the fastest of repeated batches to discount scheduling pauses.
 func TestCommentLookupGrowth(t *testing.T) {
+	steps := childPath("", "steps")
 	measure := func(size int) time.Duration {
 		comments := make(map[commentAnchor]*ast.CommentGroupNode, size)
 		for i := range size {
-			comments[commentAnchor{path: childPath("steps", indexStep(i))}] = nil
+			comments[commentAnchor{path: childPath(steps, indexStep(i))}] = nil
 		}
 		index := indexComments(comments)
+		// A scan that stops at the first greater path must also visit every step.
+		last := childPath(steps, indexStep(size-1))
+		argv := childPath(childPath(last, "exec"), "argv")
 		batch := func() time.Duration {
 			start := time.Now()
 			for range 8192 {
-				if index.within("argv", 2) {
+				if index.within(argv, 2) {
 					t.Fatal("an unrelated comment forced the list into a block")
 				}
 			}
