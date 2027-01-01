@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -334,10 +333,9 @@ steps:
 `)
 }
 
-// Deciding whether a comment needs a sequence's lines to be a block must not
-// cost the whole file's comments per sequence (invariant 5): many short lists
-// beside many comments format in time linear in the file.
-func TestFormatWithManyListsAndCommentsIsBounded(t *testing.T) {
+// Keep the large document as a round trip. TestCommentLookupGrowth checks
+// the cost of placing comments separately from parsing and compilation.
+func TestFormatPreservesManyListsAndComments(t *testing.T) {
 	t.Parallel()
 
 	var src strings.Builder
@@ -345,7 +343,5 @@ func TestFormatWithManyListsAndCommentsIsBounded(t *testing.T) {
 	for i := range 3000 {
 		fmt.Fprintf(&src, "  # step %d\n  - id: s%d\n    exec:\n      argv: [echo, a%d]\n", i, i, i)
 	}
-	start := time.Now()
-	_ = formatFile(t, src.String())
-	assert.Less(t, time.Since(start), 20*time.Second)
+	assert.Equal(t, src.String(), formatFile(t, src.String()))
 }
